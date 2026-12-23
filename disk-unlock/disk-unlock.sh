@@ -3,6 +3,10 @@
 # The chip gives out the key only if startup is exactly what you approved.
 # Your passphrase always keeps working.
 #
+# This protects the disk less than typing a passphrase at every start. It was
+# written for one ThinkPad running Ubuntu with GRUB and dracut, so read it and
+# have a backup before you run it on anything else.
+#
 # First time, next to the laptop and plugged in:
 #   sudo ./disk-unlock.sh prepare     then restart and type the passphrase
 #   sudo ./disk-unlock.sh approve     then restart: it should unlock itself
@@ -145,7 +149,7 @@ remove() {
   check_passphrase
   systemd-cryptenroll --wipe-slot=tpm2 "$disk"
   rm -f "$approved"
-  sed -i "s/,$option//" /etc/crypttab
+  sed -i -E "s/(,|[[:space:]]+)$option//" /etc/crypttab
   rebuild_image
   echo "Removed. Every restart needs the passphrase again."
 }

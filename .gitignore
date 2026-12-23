@@ -7,3 +7,12 @@
 !.env.example
 *.key
 *.pem
+id_rsa*
+id_ed25519*
+
+# Databases, disk header backups and logs
+*.db
+*.db-*
+*.sqlite*
+*.img
+*.log

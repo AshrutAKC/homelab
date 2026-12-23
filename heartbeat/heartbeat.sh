@@ -17,4 +17,5 @@ fi
 
 curl -fsS -m 10 -o /dev/null "$kuma"
 # Keep trying for about 30 seconds, because Wi-Fi is slow to return after sleep.
-curl -fsS -m 10 --retry 5 --retry-all-errors -o /dev/null "$url"
+# The URL goes in on stdin, so it does not show up in the process list.
+curl -fsS -m 10 --retry 5 --retry-all-errors -o /dev/null --config - <<< "url = \"$url\""

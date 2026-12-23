@@ -1,0 +1,8 @@
+[Unit]
+Description=Ping the outside uptime check
+# Does nothing until the ping URL has been saved.
+ConditionPathExists=%h/.config/homelab-heartbeat/url
+
+[Service]
+Type=oneshot
+ExecStart=%h/homelab/heartbeat/heartbeat.sh

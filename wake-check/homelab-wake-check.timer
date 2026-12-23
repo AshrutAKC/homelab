@@ -1,0 +1,9 @@
+[Unit]
+Description=Wake every 15 minutes to see if power is back
+
+[Timer]
+OnCalendar=*:0/15
+WakeSystem=true
+
+[Install]
+WantedBy=timers.target

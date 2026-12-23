@@ -1,0 +1,6 @@
+[Unit]
+Description=Back up homelab data with restic
+
+[Service]
+Type=oneshot
+ExecStart=%h/homelab/backup/backup.sh

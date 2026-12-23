@@ -1,0 +1,8 @@
+# Waking up is all that is needed. The lid settings (lid.conf) then decide:
+# plugged in = stay awake, on battery with the lid closed = sleep again.
+[Unit]
+Description=Log whether the charger has power (1 = yes, 0 = no)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/cat /sys/class/power_supply/AC/online

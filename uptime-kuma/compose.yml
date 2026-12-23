@@ -1,0 +1,12 @@
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:2
+    container_name: uptime-kuma
+    restart: unless-stopped
+    environment:
+      TZ: America/New_York
+    ports:
+      # Local only: Docker bypasses ufw, so share it with `tailscale serve` instead.
+      - "127.0.0.1:3001:3001"
+    volumes:
+      - ./data:/app/data

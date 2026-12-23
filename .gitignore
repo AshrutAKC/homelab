@@ -1,0 +1,9 @@
+# App data (databases, uploads, logins) belongs in backups, not git
+**/data/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem

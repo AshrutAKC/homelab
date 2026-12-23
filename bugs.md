@@ -15,8 +15,18 @@ Newest entries go at the top of each section. Keep IP addresses, keys and passwo
 | 6 | USB-C controller sometimes times out at boot | Watching |
 | 7 | Phone's SSH key was added twice | Open, harmless |
 | 8 | Firmware errors at every boot | Ignored, harmless |
+| 9 | Uptime Kuma monitor stuck on "Pending" | Fixed |
 
 ## Fixed
+
+### 9. Uptime Kuma monitor stuck on "Pending"
+- **Date:** 2026-12-22
+- **Symptom:** The new Homelab Helper monitor showed "Pending" instead of green, even though the app was healthy.
+- **What the log showed:** `write EPROTO ... SSL routines:tls_validate_record_header:wrong version number`
+- **Cause:** The monitor's URL started with `https://`, but the app only speaks plain `http`. "Pending" means a check failed and Uptime Kuma is still retrying.
+- **Fix:** Change the URL to `http://homelab-helper:8000/health`. Plain `http` is fine here because the traffic never leaves the laptop.
+- **Proof:** The monitor turned green with `200 - OK`. It also reported a real failure and recovery to Discord when the app was stopped and started on purpose.
+- **Lesson:** "Wrong version number" in an SSL error usually means `https` is being used on a plain `http` port.
 
 ### 1. Laptop woke up right after going to sleep
 - **Date:** 2026-12-22
@@ -81,7 +91,9 @@ Newest entries go at the top of each section. Keep IP addresses, keys and passwo
 
 ### 6. USB-C controller sometimes times out at boot
 - **Found:** 2026-12-22, while reading the logs
-- **Symptom:** `ucsi_acpi USBCN:00: error -ETIMEDOUT: PPM init failed` in 3 of the last 5 boots.
+- **Symptom:** `ucsi_acpi USBCN:00: error -ETIMEDOUT: PPM init failed` at some boots.
+- **Seen so far:** 4 of the last 6 boots, most recently 2026-12-23 at 00:09.
+- **Check for it:** `journalctl -b -k | grep 'PPM init failed'`
 - **Impact:** None noticed. If USB-C charging or a dock acts up, check this first.
 
 ## Ignored

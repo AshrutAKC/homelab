@@ -30,9 +30,9 @@ Newest entries go at the top of each section. This file is public: keep IP addre
 ### 17. A failed backup didn't tell anyone
 - **Date:** 2026-12-28
 - **Risk:** Backups can fail for weeks, and only the log says so. Bug 16 was found by luck, because a backup was started by hand.
-- **Fix:** After every backup, `homelab-backup.service` runs `backup/alert.sh`, even if the backup was killed. It reports to healthchecks.io, which posts to Discord. The check there uses a period of 1 day and a grace time of 12 hours, so it should also alert when no backup has run for 36 hours.
+- **Fix:** After every backup, `homelab-backup.service` runs `backup/alert.sh`, even if the backup was killed. It reports to healthchecks.io, which posts to Discord. The check there uses a period of 1 day and a grace time of 12 hours, so it also alerts when no backup has run for 36 hours.
 - **Proof:** The service was made to fail on purpose, and Discord got "down". After the next good backup it got "up". With a stand-in for healthchecks.io, a backup that was killed, stopped halfway or missing was reported as failed too. A good backup stayed good when the report couldn't be sent.
-- **Not tested yet:** The alert when no backup runs at all. It works the same way as the one in bug 10, which was tested.
+- **Proof for a backup that never runs:** With both times set to 1 minute, one good report was sent and then nothing. Discord got "down" about 2 minutes later.
 - **Good to know:** There is one message when backups start failing and one when they work again, not one for every failure.
 - **Ping URL:** Saved in `~/.config/homelab-backup/ping-url`. Keep it out of this repo.
 - **Useful command:** `~/homelab/backup/alert.sh` sends a test alert. The next good backup clears it.

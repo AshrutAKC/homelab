@@ -4,3 +4,5 @@ Description=Back up homelab data with restic
 [Service]
 Type=oneshot
 ExecStart=%h/homelab/backup/backup.sh
+# Also runs after a failure. The "-" keeps a good backup good when the alert can't be sent.
+ExecStopPost=-%h/homelab/backup/alert.sh

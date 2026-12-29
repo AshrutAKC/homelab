@@ -23,8 +23,19 @@ Newest entries go at the top of each section. This file is public: keep IP addre
 | 14 | A missing database is backed up as an empty one | Fixed |
 | 15 | A power cut during a backup can block every later backup | Fixed |
 | 16 | Locking down Homelab Helper broke the backup of its database | Fixed |
+| 17 | A failed backup didn't tell anyone | Fixed |
 
 ## Fixed
+
+### 17. A failed backup didn't tell anyone
+- **Date:** 2026-12-28
+- **Risk:** Backups can fail for weeks, and only the log says so. Bug 16 was found by luck, because a backup was started by hand.
+- **Fix:** After every backup, `homelab-backup.service` runs `backup/alert.sh`, even if the backup was killed. It reports to healthchecks.io, which posts to Discord. The check there uses a period of 1 day and a grace time of 12 hours, so it should also alert when no backup has run for 36 hours.
+- **Proof:** The service was made to fail on purpose, and Discord got "down". After the next good backup it got "up". With a stand-in for healthchecks.io, a backup that was killed, stopped halfway or missing was reported as failed too. A good backup stayed good when the report couldn't be sent.
+- **Not tested yet:** The alert when no backup runs at all. It works the same way as the one in bug 10, which was tested.
+- **Good to know:** There is one message when backups start failing and one when they work again, not one for every failure.
+- **Ping URL:** Saved in `~/.config/homelab-backup/ping-url`. Keep it out of this repo.
+- **Useful command:** `~/homelab/backup/alert.sh` sends a test alert. The next good backup clears it.
 
 ### 16. Locking down Homelab Helper broke the backup of its database
 - **Date:** 2026-12-28
@@ -47,7 +58,7 @@ Newest entries go at the top of each section. This file is public: keep IP addre
 - **Cause:** restic puts a lock in the backup folder while it works. If the laptop loses power during `restic forget` or `restic check`, that lock stays behind, and `restic backup` refuses to start.
 - **Fix:** `backup/backup.sh` runs `restic unlock` first. That only removes locks of programs that are no longer running.
 - **Proof:** restic was killed in the middle of `restic check`, on a test copy. The next run of the old script failed, and the next run of the fixed one made a full backup.
-- **Good to know:** A failed backup still only shows up in the log. Nothing sends an alert.
+- **Good to know:** Until bug 17 was fixed, nothing would have sent an alert about this.
 
 ### 14. A missing database is backed up as an empty one
 - **Date:** 2026-12-28

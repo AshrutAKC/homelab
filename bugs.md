@@ -19,8 +19,53 @@ Newest entries go at the top of each section. This file is public: keep IP addre
 | 10 | Nothing sends an alert if the laptop itself goes down | Fixed |
 | 11 | No backups | Half done, needs a copy off the laptop |
 | 12 | A power cut with the lid closed takes the homelab offline until the lid is opened | Fixed |
+| 13 | Two backups at the same time can save nothing and still report success | Fixed |
+| 14 | A missing database is backed up as an empty one | Fixed |
+| 15 | A power cut during a backup can block every later backup | Fixed |
+| 16 | Locking down Homelab Helper broke the backup of its database | Fixed |
 
 ## Fixed
+
+### 16. Locking down Homelab Helper broke the backup of its database
+- **Date:** 2026-12-28
+- **Symptom:** A backup started by hand ended with `ERROR: could not copy homelab-helper.db`. The daily one had still worked at noon, before the app was rebuilt.
+- **Risk:** Every backup from then on would have missed this database, and only the log would have said so. No old backups were dropped, because the script doesn't do that after a run that missed something.
+- **Cause:** The app's container now keeps `/tmp` in memory (`tmpfs` in its `compose.yml`). `docker cp` can't read files from there, and `backup/backup.sh` used it to get the copy out.
+- **Fix:** `backup/backup.sh` reads the copy with `docker exec ... cat` instead, which works for every container.
+- **Proof:** The next real backup copied both databases and ended as a success.
+- **Lesson:** After changing how a container is set up, run a backup. The replay test missed this at first, because its stand-in for Docker could copy from anywhere. Now it refuses, like the real one.
+- **Useful commands:**
+  ```bash
+  systemctl --user start homelab-backup.service        # back up now
+  journalctl --user -u homelab-backup.service -n 30    # did it work?
+  ```
+
+### 15. A power cut during a backup can block every later backup
+- **Date:** 2026-12-28
+- **Found by:** A check that tries every possible order of events, not by a failed backup. It isn't in this repo.
+- **Risk:** Every backup after the power cut fails, until someone looks at the log.
+- **Cause:** restic puts a lock in the backup folder while it works. If the laptop loses power during `restic forget` or `restic check`, that lock stays behind, and `restic backup` refuses to start.
+- **Fix:** `backup/backup.sh` runs `restic unlock` first. That only removes locks of programs that are no longer running.
+- **Proof:** restic was killed in the middle of `restic check`, on a test copy. The next run of the old script failed, and the next run of the fixed one made a full backup.
+- **Good to know:** A failed backup still only shows up in the log. Nothing sends an alert.
+
+### 14. A missing database is backed up as an empty one
+- **Date:** 2026-12-28
+- **Found by:** The same check as bug 15.
+- **Risk:** If an app's database file is gone, the backup saves an empty one and reports success. The good copies are then dropped one by one as they get too old.
+- **Cause:** SQLite creates a new, empty database when the file it should copy doesn't exist. `PRAGMA integrity_check` says "ok" for an empty database.
+- **Fix:** `backup/backup.sh` also checks that the copy has tables in it. If not, the run counts as failed and no old backups are dropped.
+- **Proof:** With one database deleted, on a test copy, the old script reported success. The fixed one says `could not copy homelab-helper.db` and ends as failed.
+- **Lesson:** "Not damaged" doesn't mean "has the data in it".
+
+### 13. Two backups at the same time can save nothing and still report success
+- **Date:** 2026-12-28
+- **Found by:** The same check as bug 15.
+- **Risk:** The backup looks fine, but the databases aren't in it. This can happen when `backup.sh` is started by hand while the daily one is running. `systemctl --user start` is safe, because systemd never runs the same service twice at once.
+- **Cause:** Both runs use the folder `~/.cache/homelab-backup`, and each run empties it at the start. If the second run does that just before the first one saves, the first one saves an empty folder. restic counts that as a success.
+- **Fix:** `backup/backup.sh` takes a lock with `flock`, so a second run waits until the first one is done.
+- **Proof:** The real script and real restic were run in exactly this order, on a test copy. The old script reported success with the databases missing. With the fix, both backups are complete. The check also tried every possible order, for any number of runs, and found none that breaks it.
+- **Lesson:** A test only tries the orders someone thought of. This one needed a tool that tries all of them.
 
 ### 12. A power cut with the lid closed takes the homelab offline until the lid is opened
 - **Date:** 2026-12-23

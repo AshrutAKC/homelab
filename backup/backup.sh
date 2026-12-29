@@ -18,18 +18,28 @@ stage="$HOME/.cache/homelab-backup"
 kuma_data="$HOME/homelab/uptime-kuma/data"
 status=0
 
+# One run at a time: a second one waits here, because all runs share the same folders.
+exec 9<"$RESTIC_REPOSITORY"
+flock 9
+# A power cut can leave restic's lock behind, and it would block every later backup.
+# This only removes locks of programs that are no longer running.
+restic unlock
+
 rm -rf "$stage"
 mkdir -p "$stage"
 trap 'rm -rf "$stage"' EXIT
 
 # Copying a live SQLite file can give a broken copy, so ask SQLite for a clean one.
+# If the app's database is missing, SQLite makes an empty one, so check for tables too.
 copy_db() { # container, name, command that writes /tmp/backup.db in the container
   local container=$1 name=$2
   shift 2
   if docker exec "$container" "$@" &&
-    docker cp -q "$container:/tmp/backup.db" "$stage/$name" &&
+    docker exec "$container" cat /tmp/backup.db >"$stage/$name" && # docker cp can't read a /tmp kept in memory
     [ "$(python3 -I -c 'import sqlite3, sys
-print(sqlite3.connect(sys.argv[1]).execute("PRAGMA integrity_check").fetchone()[0])' "$stage/$name")" = ok ]; then
+db = sqlite3.connect(sys.argv[1])
+print(db.execute("PRAGMA integrity_check").fetchone()[0],
+      db.execute("SELECT count(*) > 0 FROM sqlite_master").fetchone()[0])' "$stage/$name")" = "ok 1" ]; then
     echo "Copied $name"
   else
     echo "ERROR: could not copy $name from $container" >&2

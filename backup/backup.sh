@@ -57,8 +57,27 @@ dst = sqlite3.connect("/tmp/backup.db")
 sqlite3.connect("/data/homelab.db").backup(dst)
 dst.close()'
 
+# More to save, listed outside this repo: one full path per line in "files" (* works), and what to leave out in "skip".
+# restic only skips a path that is gone and still reports success, so look for each one here.
+extra="$HOME/.config/homelab-backup-extra"
+more=()
+if [ -d "$extra" ]; then
+  more=(--exclude-file "$extra/skip")
+  mapfile -t lines <"$extra/files"
+  for line in "${lines[@]}"; do
+    if [[ $line == "" || $line == "#"* ]]; then
+      continue
+    elif found=$(compgen -G "$line"); then
+      mapfile -t -O "${#more[@]}" more <<<"$found"
+    else
+      echo "ERROR: $line is gone" >&2
+      status=1
+    fi
+  done
+fi
+
 # One failed app does not stop the rest from being saved, but the run still ends as failed.
-restic backup --exclude "$kuma_data/kuma.db*" \
+restic backup --exclude "$kuma_data/kuma.db*" "${more[@]}" \
   "$stage" \
   "$HOME/homelab" \
   "$HOME/Desktop/homelab-helper" \

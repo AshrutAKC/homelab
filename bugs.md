@@ -165,7 +165,7 @@ Newest entries go at the top of each section. This file is public: keep IP addre
 ### 11. No backups
 - **Found:** 2026-12-23
 - **Risk:** The Uptime Kuma and Homelab Helper databases, and both git repos, existed only on this laptop's disk.
-- **Done so far:** `backup/backup.sh` makes an encrypted backup every day at noon, or at the next start if the laptop was off. It keeps 7 daily, 4 weekly and 6 monthly copies in `~/backups/homelab`.
+- **Done so far:** `backup/backup.sh` makes an encrypted backup every day at noon, or at the next start if the laptop was off. It keeps 7 daily, 4 weekly and 6 monthly copies in `~/backups/homelab`. Since 2026-12-30 it can also save things listed in `~/.config/homelab-backup-extra`, outside this repo. If one of those is gone, the backup ends as failed.
 - **Proof:** On 2026-12-23 a backup was restored to a temporary folder. Both databases passed their integrity check and the files matched the originals.
 - **Still to do:**
   1. Save the backup password (`~/.config/homelab-backup/password`) in a password manager. Without it, the backups can't be opened.
